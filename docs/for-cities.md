@@ -50,7 +50,7 @@ For each reading, the page first shows what the registry already holds for your 
 
 When you say we may publish a figure, the Fab City team copies it to the registry, usually within a few days. There it is marked as sent (the registry calls it a `candidate`). Then the Fab City team checks it. The unit and the years have to match what we asked, and the source has to support the number, with its terms written down. A figure that passes is marked as checked (`live` in the registry), with who checked it and when. If something does not match, the Fab City team follows up with you. Until it is fixed, the figure comes off the public record.
 
-Each year goes in as its own figure. A reading with two parts, like the tonnes and the share in R1, goes as two figures, each with its own unit. A figure by district goes as one per district, with the district named. Keep all the years of a series on the same boundary. If 2023 counts the city and 2025 counts the metropolitan area, the change between them tells us nothing.
+Each year goes in as its own figure. A reading with two parts, like the tonnes and the share in R1, goes as two figures, each with its own unit. A figure by district goes as one per district, with the district named. R5, R6 and R13 come as tables, one figure per row, with the row named in breakdown (the kind of goods, the activity code, the kind of material). For a long table, send us the CSV by email and we load it for you. Keep all the years of a series on the same boundary. If 2023 counts the city and 2025 counts the metropolitan area, the change between them tells us nothing.
 
 ## May we publish it?
 

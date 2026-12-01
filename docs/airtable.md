@@ -31,6 +31,7 @@ Copied one way from `readings.yaml` by `scripts/sync_airtable.py --write`. All f
 | value | fldzf6ud2USILM7Sm | number, 4 decimals |
 | unit | fldBASPkx0l99UI9b | single line text |
 | district | fldBUmgLkfQvkYD6i | single line text |
+| breakdown | fldOS8DC7DaVrMt50 | single line text |
 | source_url | fldnVgM4SbFf6L9j7 | url |
 | source_name | fldWwZcOJPSSzU95q | single line text |
 | terms | fldqwDMvQX1Vf3IXT | long text |
