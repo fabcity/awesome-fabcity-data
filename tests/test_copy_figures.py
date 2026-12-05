@@ -236,6 +236,38 @@ def test_two_parts_of_one_reading_are_kept():
     assert sorted((f["unit"], f["value"]) for f in figs) == [("%", 40), ("t/yr", 412.5)], figs
 
 
+def test_rows_of_a_table_are_kept_apart():
+    """R6 comes as a table, one figure per activity code. Rows for the same year all stay, and a
+    later figure for one code replaces only that row."""
+    a = rec(rid="recA", value=120, unit="count", breakdown="A")
+    c = rec(rid="recB", value=340, unit="count", breakdown="C")
+    docs, _ = copy(a, c)
+    assert sorted(f["breakdown"] for f in docs[BALI]["figures"]) == ["A", "C"], docs[BALI]
+    newer = rec(rid="recC", created="2027-02-01T08:00:00.000Z", value=125, unit="count", breakdown="A")
+    docs, _ = copy(a, c, newer)
+    assert sorted((f["breakdown"], f["value"]) for f in docs[BALI]["figures"]) == [("A", 125), ("C", 340)]
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        cf.apply(copy(a, c)[0], root, write=True)
+        cf.apply(copy(newer)[0], root, write=True)
+        figs = yaml.safe_load((root / BALI).read_text(encoding="utf-8"))["figures"]
+    assert sorted((f["breakdown"], f["value"]) for f in figs) == [("A", 125), ("C", 340)], figs
+
+
+def test_take_back_with_blank_breakdown_removes_the_whole_table():
+    a = rec(rid="recA", unit="count", breakdown="A")
+    c = rec(rid="recB", unit="count", breakdown="C")
+    withdrawn = rec(rid="recW", created="2027-02-01T08:00:00.000Z", may_publish="ask", unit=None)
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        cf.apply(copy(a, c)[0], root, write=True)
+        docs, _ = copy(a, c, withdrawn)
+        cf.apply(docs, root, write=True, taken=fixes(a, c, withdrawn))
+        path = root / BALI
+        left = yaml.safe_load(path.read_text(encoding="utf-8"))["figures"] if path.exists() else []
+    assert not [f for f in left if "value" in f], left
+
+
 def test_withdrawal_with_blank_unit_takes_back_published_figure():
     """A record that takes a figure back ignores unit: one with a blank or different unit still
     removes the published figure for that place, reading, year and district."""

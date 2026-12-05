@@ -26,6 +26,7 @@
         "value": { "type": "number" },
         "unit": { "$ref": "#/$defs/plain" },
         "district": { "$ref": "#/$defs/plain" },
+        "breakdown": { "$ref": "#/$defs/plain", "description": "One row of a reading sent as a table: the activity code in R6, the kind of goods in R5, the kind of material in R13. Two figures for the same year, district and unit with different breakdowns are two rows, and both stay." },
         "source_url": { "type": "string", "pattern": "^https?://" },
         "source_name": { "$ref": "#/$defs/plain" },
         "terms": { "$ref": "#/$defs/plain", "description": "The terms the figure is shared under. Required when there is a value. Like every published text here, no email address or phone number." },

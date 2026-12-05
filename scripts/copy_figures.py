@@ -12,7 +12,9 @@ A figure's home is the Airtable table `City figures`, filled through the form "S
 (docs/airtable.md). This reads that table and nothing else, and never writes to it. Change a figure
 in Airtable, never in the file.
 
-A run adds figures and replaces them (same place, reading, year, district and unit, so the two parts of a reading both stay; the later one wins).
+A run adds figures and replaces them (same place, reading, year, district, breakdown and unit, so the two
+parts of a reading, and the rows of a table, all stay; the later one wins). `breakdown` names one row of a
+reading sent as a table, such as an activity code in R6 or a kind of material in R13.
 It takes a figure out of observations/ only when a record in the listing takes it back: the team
 marked the record `needs a fix`, or the city has not said yes to publishing it, even when that
 record is skipped for another reason. A figure sent after that record stays. A figure whose record
@@ -29,11 +31,12 @@ What goes out, and what stays in Airtable:
 
 A `held` or `not-held` answer with no year is the answer for the year it was sent. A figure with a
 value needs its year. A figure with a value and empty terms is written with terms `not stated`. A
-held or not-held answer gives way to a figure with a value sent later for the same year and district.
+held or not-held answer gives way to a figure with a value sent later for the same year, district and
+breakdown; one with no breakdown gives way to a value in any breakdown.
 
 A record is skipped, with a reason printed, when its place is in neither places.yaml nor
 fictional.yaml, when the `fictional` box disagrees with the place, when its reading is not one of
-R1 to R14, when any text that would be published (unit, district, source name, terms, role, checked
+R1 to R14, when any text that would be published (unit, district, breakdown, source name, terms, role, checked
 by, and the login, query or fragment of the source URL), or the sender's name, looks like an email
 address or phone number, when a value comes with no
 source, or when the figure would not pass schema/observation.schema.json. Reasons name the
@@ -44,7 +47,7 @@ email address or a phone number.
 [{"id": "rec…", "createdTime": "…", "fields": {"place": "bali", "reading_id": ["R1"], …}}].
 Without it the table is read over the REST API with the token in AIRTABLE_TOKEN (sync_airtable._req).
 `createdTime` is the day a figure was sent; the later of two figures for the same place, reading,
-year, district and unit replaces the earlier one here, and Airtable keeps both. Two sent at the same
+year, district, breakdown and unit replaces the earlier one here, and Airtable keeps both. Two sent at the same
 instant are ordered by record id. A run by hand reads an export of the whole table: a withdrawal
 counts only while its record is in the listing, and the file keeps the day a figure was sent, not
 the hour.
@@ -82,8 +85,8 @@ SCHEMA = jsonschema.Draft202012Validator(
 # One copy of the rule: the schema's own pattern for an email address or a phone number.
 CONTACT = re.compile(SCHEMA.schema["$defs"]["plain"]["not"]["pattern"])
 SLUG = re.compile(r"^[a-z0-9-]+$")
-TEXT = ("unit", "district", "source_name", "terms", "sent_by_role", "checked_by")
-KEYS = ("year", "state", "value", "unit", "district", "source_url", "source_name", "terms",
+TEXT = ("unit", "district", "breakdown", "source_name", "terms", "sent_by_role", "checked_by")
+KEYS = ("year", "state", "value", "unit", "district", "breakdown", "source_url", "source_name", "terms",
         "sent_by_role", "sent_on", "checked_by", "checked_on")
 HEADER = "# Copied from Airtable `City figures` by scripts/copy_figures.py. Change a figure there, not here.\n"
 # Known open licences, matched loosely: lowercased, everything but letters and digits dropped, then
@@ -132,13 +135,13 @@ def _year_of(rec: dict):
 
 
 def _key_of(rec: dict, places: set[str], fictional: set[str], readings: set[str]):
-    """(file, year, district) a record speaks for; a withdrawal ignores unit, so unit is not in it, or None when its place or reading is not known."""
+    """(file, year, district, breakdown) a record speaks for; a withdrawal ignores unit, so unit is not in it, or None when its place or reading is not known."""
     f = rec.get("fields", {})
     place = _text(f.get("place")).lower()
     ids = f.get("reading_id") or []
     ids = [_text(i) for i in (ids if isinstance(ids, list) else [ids])]
     if (place in places or place in fictional) and len(ids) == 1 and ids[0] in readings:
-        return f"observations/{place}/{ids[0]}.yaml", _year_of(rec), _text(f.get("district"))
+        return f"observations/{place}/{ids[0]}.yaml", _year_of(rec), _text(f.get("district")), _text(f.get("breakdown"))
     return None
 
 
@@ -168,7 +171,7 @@ def figure(rec: dict, places: set[str], fictional: set[str], readings: set[str])
     if state not in ("sent", "copied", "checked"):
         return f"{who}: `state` is not one of sent, needs a fix, copied, checked"
     # The form does not require a role and the schema does, so an empty one is said to be empty.
-    fig = {"year": _year_of(rec), "district": _text(f.get("district")),
+    fig = {"year": _year_of(rec), "district": _text(f.get("district")), "breakdown": _text(f.get("breakdown")),
            "sent_by_role": _text(f.get("sent_by_role")) or "not given",
            "sent_on": str(rec.get("createdTime", ""))[:10]}
     if not _consents(f):
@@ -205,16 +208,24 @@ def figure(rec: dict, places: set[str], fictional: set[str], readings: set[str])
     return place, ids[0], fig
 
 
+def _withdrawn_on(taken: dict, key: tuple) -> str:
+    """The latest take-back for (file, year, district, breakdown). One with no breakdown speaks for
+    the whole year and district, so it takes back every row of a table."""
+    return max(taken.get(key, ""), taken.get((*key[:3], ""), ""))
+
+
 def _drop_answered(figs: list[dict]) -> list[dict]:
-    """A held or not-held answer gives way to a figure with a value for the same year and district,
-    in any unit, sent the same day or later: the city asked, then said yes."""
+    """A held or not-held answer gives way to a figure with a value for the same year, district and
+    breakdown, in any unit, sent the same day or later: the city asked, then said yes. An answer with
+    no breakdown gives way to a value in any breakdown."""
     valued: dict[tuple, str] = {}
     for f in figs:
         if "value" in f:
-            k = f.get("year"), f.get("district", "")
-            valued[k] = max(valued.get(k, ""), str(f.get("sent_on")))
-    return [f for f in figs
-            if "value" in f or str(f.get("sent_on")) > valued.get((f.get("year"), f.get("district", "")), "")]
+            for k in ((f.get("year"), f.get("district", ""), f.get("breakdown", "")),
+                      (f.get("year"), f.get("district", ""), None)):
+                valued[k] = max(valued.get(k, ""), str(f.get("sent_on")))
+    return [f for f in figs if "value" in f or str(f.get("sent_on")) > valued.get(
+        (f.get("year"), f.get("district", ""), f.get("breakdown") or None), "")]
 
 
 def to_observations(records: list[dict], places: set[str], fictional: set[str],
@@ -234,15 +245,16 @@ def to_observations(records: list[dict], places: set[str], fictional: set[str],
             skips.append(got)
             continue
         place, reading, fig = got
-        key = (f"observations/{place}/{reading}.yaml", fig["year"], fig.get("district", ""), fig.get("unit", ""))
+        key = (f"observations/{place}/{reading}.yaml", fig["year"], fig.get("district", ""),
+               fig.get("breakdown", ""), fig.get("unit", ""))
         order = (sent, str(rec.get("id", "")))     # sent at the same instant: the record id decides
         if key not in latest or order >= latest[key][0]:
             latest[key] = (order, place, reading, fig)
 
     docs: dict[str, dict] = {}
-    for key in sorted(latest, key=lambda k: (k[0], str(k[1]), k[2], k[3])):
+    for key in sorted(latest, key=lambda k: (k[0], str(k[1]), *k[2:])):
         (sent, _), place, reading, fig = latest[key]
-        if "value" in fig and key[:3] in withdrawn and withdrawn[key[:3]] >= sent:
+        if "value" in fig and _withdrawn_on(withdrawn, key[:4]) >= sent:
             continue
         doc = docs.setdefault(key[0], {
             "place": place, "reading": reading, **({"fictional": True} if place in fictional else {}),
@@ -259,7 +271,7 @@ def render(doc: dict) -> str:
 
 def taken_back(records: list[dict], places: set[str], fictional: set[str],
                readings: set[str]) -> dict[tuple, str]:
-    """{(file, year, district): date} for each record in the listing that takes a figure back: the
+    """{(file, year, district, breakdown): date} for each record in the listing that takes a figure back: the
     team marked it `needs a fix` (ruling 1), or the city has not said yes to publishing it. The date
     is the latest such record's; apply() drops a figure on disk sent on or before it."""
     out: dict[tuple, str] = {}
@@ -272,7 +284,7 @@ def taken_back(records: list[dict], places: set[str], fictional: set[str],
 
 
 def _key(fig: dict) -> tuple:
-    return fig.get("year"), fig.get("district", ""), fig.get("unit", "")
+    return fig.get("year"), fig.get("district", ""), fig.get("breakdown", ""), fig.get("unit", "")
 
 
 def apply(docs: dict[str, dict], root: Path, write: bool, taken: dict | None = None,
@@ -290,11 +302,11 @@ def apply(docs: dict[str, dict], root: Path, write: bool, taken: dict | None = N
         doc = docs.get(p)
         if p in have and not prune:
             old = yaml.safe_load(have[p]) or {}
-            figs = {_key(f): f for f in old.get("figures", []) if str(f.get("sent_on")) > taken.get((p, *_key(f)[:2]), "")}
+            figs = {_key(f): f for f in old.get("figures", []) if str(f.get("sent_on")) > _withdrawn_on(taken, (p, *_key(f)[:3]))}
             for f in (doc or {}).get("figures", []):
                 if _key(f) not in figs or f["sent_on"] >= str(figs[_key(f)].get("sent_on")):
                     figs[_key(f)] = f
-            doc = {**(doc or old), "figures": [figs[k] for k in sorted(figs, key=lambda k: (str(k[0]), k[1], k[2]))]}
+            doc = {**(doc or old), "figures": [figs[k] for k in sorted(figs, key=lambda k: (str(k[0]), *k[1:]))]}
         if doc and doc["figures"]:
             want[p] = render({**doc, "figures": _drop_answered(doc["figures"])})
     add = sorted(set(want) - set(have))

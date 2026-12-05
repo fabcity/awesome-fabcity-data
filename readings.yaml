@@ -247,6 +247,7 @@ readings:
   why: A Fab City keeps trading and changes the kind of thing it brings in, with fewer finished goods
     and more of the materials and tools to make them.
   unit: currency/yr and t/yr
+  breakdown: kind of goods
   years: [2023, 2024, 2025]
   held_by: Regional statistics office, customs
   tests: PITO
@@ -305,6 +306,7 @@ readings:
   why: A city grows by adding new kinds of work to the work it already does, and a business register sorted
     by activity is the closest open record of that.
   unit: count per code
+  breakdown: activity code
   years: [2023, 2024, 2025]
   held_by: Business register, statistics office
   tests: DIDO
@@ -718,6 +720,7 @@ readings:
   why: Without the tonnes that come in and the waste that goes out, the Index cannot say how much of what
     a city uses passes straight through it.
   unit: t/yr
+  breakdown: kind of material
   years: [2023, 2024, 2025]
   held_by: City environment or planning department, port and logistics authorities
   tests: PITO

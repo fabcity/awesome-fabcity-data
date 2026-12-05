@@ -16,6 +16,7 @@
     "plain": { "type": "string", "minLength": 20, "maxLength": 400, "description": "One sentence a city lead understands: what we ask for." },
     "why": { "type": "string", "minLength": 20, "maxLength": 400, "description": "One sentence from the position paper on why the Index asks for it." },
     "unit": { "type": "string", "minLength": 1, "description": "The unit or units the figure is sent in, e.g. 't/yr and %'." },
+    "breakdown": { "type": "string", "minLength": 1, "description": "Set when the reading is sent as a table, one figure per row: what names a row, e.g. 'activity code'. Each figure then carries its row in `breakdown`." },
     "years": {
       "description": "The years asked for, or `latest` where the reading asks for the latest years a city holds.",
       "oneOf": [
