@@ -596,6 +596,8 @@ Four bioregional pilots run by the [PLANETAI](https://planetai.fab.city/) progra
 
 - **[BEA GDP by County and Metropolitan Area (CAGDP)](https://apps.bea.gov/regional/downloadzip.htm)** — 🌱 `candidate` · `US public domain: BEA states its web information is in the public domain unless stated otherwise; a citation is requested.`
   The US Bureau of Economic Analysis's gross domestic product for every county, 2001 onwards, current and chained dollars, by industry. Keyless zip downloads; the API needs a UserID.
+- **[Croatian Bureau of Statistics (DZS), Table 1, Zagreb](https://podaci.dzs.hr/2023/hr/58279)** — 🌱 `candidate` · `DZS permits copying, publication, distribution, communication and adaptation, including commercial and non-commercial reuse, with source attribution. Obveze korisnika: navođenje izvora podataka. https://dzs.gov.hr/pravo-na-pristup-informacijama/149`
+  Croatian Bureau of Statistics (DZS), Table 1, Zagreb, the source Zagreb named for its figure on businesses by activity, at the finest activity code published, reading R6 of the Fab City Index.
 
 ### Community
 
